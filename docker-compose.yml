@@ -1,0 +1,50 @@
+# MongoDB อยู่ที่นี่ (ชุดข้อมูล Honor Points + backup)
+# รัน stack นี้ก่อน แล้วค่อยรัน honorbot-pbz, pbz-bounty, phantom-melody, discord-bots-logger (ใช้ network นี้)
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: honorbot-mongodb
+    restart: unless-stopped
+    ports:
+      - "27019:27017"   # โฮสต์ใช้ 27019 เพื่อไม่ชนกับ process อื่นที่ใช้ 27017 (ใน Docker ยังเป็น 27017)
+    environment:
+      MONGO_INITDB_DATABASE: honorbot
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "localhost:27017", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    networks:
+      - honor-points-network
+
+  honor-points-api:
+    build: .
+    image: honor-points-service:latest
+    container_name: honor-points-api
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "3010:3001"   # โฮสต์ใช้ 3010 เพื่อไม่ชนกับ process อื่นที่ใช้ 3001 (ใน container ยังเป็น 3001)
+    env_file: .env
+    environment:
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongodb:27017/honorbot
+      - PORT=3001
+    networks:
+      - honor-points-network
+
+volumes:
+  # ใช้ volume เดิมจาก honorbot-pbz (รัน honorbot-pbz ลงก่อน 1 ครั้ง แล้วค่อยย้าย)
+  mongodb_data:
+    external: true
+    name: honorbot-pbz_mongodb_data
+
+networks:
+  honor-points-network:
+    driver: bridge
