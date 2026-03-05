@@ -11,7 +11,8 @@ In multi-stack deployment (e.g. `start-all.sh` in dev), this is **Stack 1** — 
    - `PORT` – default 3001
    - `API_KEY` – **สร้างเอง** (เช่น รัน `openssl rand -hex 24`) แล้วนำค่าเดียวกันไปใส่ใน pbz-bounty และ phantom-melody เป็น `HONOR_POINTS_API_KEY`
    - `DISCORD_TOKEN` – โทเคนบอท Discord (ใช้แอปเดียวกับ honorbot-pbz ก็ได้)
-   - `BACKUP_DATABASE_CHANNEL_ID` – Channel ID ช่องที่รับไฟล์ backup ทุกชั่วโมง (เวลาไทย)
+   - `BACKUP_DATABASE_CHANNEL_ID` – Channel ID ช่องที่รับไฟล์ backup ตามช่วงที่ตั้ง (default ทุก 30 นาที)
+   - `BACKUP_INTERVAL_MINUTES` – (optional) 15, 30 หรือ 60 นาที; ไม่ใส่ = 30
 
 2. Install and run:
    - `npm install && npm run build && npm start`

@@ -13,12 +13,23 @@ export class BackupSchedulerService {
       console.warn('[BackupScheduler] BACKUP_DATABASE_CHANNEL_ID not set or invalid. Scheduled backup disabled.');
       return;
     }
+    const intervalMin = this.getIntervalMinutes();
+    const cronExpr = intervalMin >= 60 ? '0 * * * *' : `*/${intervalMin} * * * *`;
     this.cronJob = cron.schedule(
-      '0 * * * *',
+      cronExpr,
       () => this.runScheduledBackup(),
       { timezone: 'Asia/Bangkok' }
     );
-    console.log('[BackupScheduler] Started. Backup every hour (Asia/Bangkok) → channel', channelId);
+    console.log(`[BackupScheduler] Started. Backup every ${intervalMin} min (Asia/Bangkok) → channel`, channelId);
+  }
+
+  /** อ่าน BACKUP_INTERVAL_MINUTES จาก env; ใช้ได้ 15, 30, 60 (ค่าเริ่มต้น 30 เพื่อไม่ให้หนักเกินไป) */
+  private getIntervalMinutes(): number {
+    const raw = process.env.BACKUP_INTERVAL_MINUTES;
+    if (raw == null || raw === '') return 30;
+    const n = parseInt(raw, 10);
+    if (n === 15 || n === 30 || n === 60) return n;
+    return 30;
   }
 
   public stop(): void {
@@ -54,9 +65,11 @@ export class BackupSchedulerService {
         const warning = isEmpty
           ? '\n⚠️ **Backup is empty (0 users).** Check `MONGO_URI` on this server.'
           : '';
+        const intervalMin = this.getIntervalMinutes();
+        const intervalText = intervalMin >= 60 ? 'ทุกชั่วโมง' : `ทุก ${intervalMin} นาที`;
         const content = label === 'On-demand'
           ? `📦 **Database Backup** (Honor Points Service – on-demand)\n\`${filename}\`\n📊 **ข้อมูลล่าสุดจาก DB ตอน export:** ${count} users${warning}`
-          : `📦 **Scheduled Database Backup** (Honor Points Service)\n\`${filename}\`\n*ทุกชั่วโมง (เวลาไทย)*\n📊 **ข้อมูลล่าสุดจาก DB ตอน export:** ${count} users${warning}`;
+          : `📦 **Scheduled Database Backup** (Honor Points Service)\n\`${filename}\`\n*${intervalText} (เวลาไทย)*\n📊 **ข้อมูลล่าสุดจาก DB ตอน export:** ${count} users${warning}`;
         return (ch as TextChannel).send({ content, files: [attachment] }).then(() => ({ success: true, count }));
       })
       .then((out) => {
