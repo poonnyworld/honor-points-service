@@ -2,6 +2,8 @@
 
 Central API for Honor Points. Single writer for all bots (honorbot-pbz, pbz-bounty, phantom-melody). Uses the same MongoDB and `users` collection; all point changes go through this service to avoid race conditions.
 
+In multi-stack deployment (e.g. `start-all.sh` in dev), this is **Stack 1** — run it first so MongoDB and the API are available for other bots.
+
 ## Setup
 
 1. Copy `.env.example` to `.env` and set:
